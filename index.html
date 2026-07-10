@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#020f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reef Tracker">
+<meta name="description" content="Cade 2200 Peninsula Reef Build Tracker">
+<title>Cade 2200 — Reef Build Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#020f1a;--surface:rgba(0,229,255,0.04);--border:rgba(0,229,255,0.12);
+  --biolume:#00e5ff;--biolume-dim:#00a3b8;--algae:#39d98a;--coral:#ff6b47;--sand:#c4a46b;
+  --text:#e8f4f8;--text2:#7ab8cc;--muted:#3d6e80;
+  --planned:#3d6e80;--ordered:#c4a46b;--received:#39d98a;--installed:#00e5ff;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:13px;min-height:100vh;}
+button{cursor:pointer;}
+input,select,textarea{font-family:'DM Sans',system-ui,sans-serif;}
+
+/* HEADER */
+#header{padding:20px 20px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10;}
+.header-top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px;}
+.tank-title{font-family:'DM Mono',monospace;font-size:clamp(24px,5vw,36px);font-weight:700;letter-spacing:4px;line-height:1;}
+.tank-title span{color:var(--biolume);}
+.tank-sub{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--muted);margin-top:4px;text-transform:uppercase;}
+.header-stats{display:flex;gap:20px;flex-wrap:wrap;}
+.stat-val{font-family:'DM Mono',monospace;font-size:clamp(16px,3vw,22px);font-weight:700;color:var(--biolume);line-height:1;}
+.stat-lbl{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+.progress-lbl{display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.progress-bar{height:3px;background:rgba(255,255,255,0.05);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--biolume-dim),var(--biolume));border-radius:2px;transition:width 0.5s;}
+
+/* TABS */
+#tabs{display:flex;border-bottom:1px solid var(--border);padding:0 20px;overflow-x:auto;scrollbar-width:none;}
+#tabs::-webkit-scrollbar{display:none;}
+.tab{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:10px 14px;border:none;background:none;color:var(--muted);border-bottom:2px solid transparent;transition:all 0.15s;white-space:nowrap;}
+.tab.active{color:var(--biolume);border-bottom-color:var(--biolume);}
+
+/* BODY */
+#body{padding:16px 20px;}
+
+/* SUMMARY GRID */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-bottom:14px;}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 12px;}
+.sc-lbl{font-family:'DM Mono',monospace;font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:3px;}
+.sc-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:700;line-height:1;}
+
+/* FILTERS */
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+.filters-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.fsel{background:#051828;border:1px solid var(--border);color:var(--text2);font-family:'DM Mono',monospace;font-size:10px;padding:5px 7px;border-radius:4px;outline:none;width:auto;}
+.add-btn{margin-left:auto;background:var(--biolume);color:var(--bg);border:none;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:6px 12px;border-radius:4px;font-weight:700;}
+.add-btn:hover{background:#33eeff;}
+
+/* ADD / EDIT FORMS */
+.form-box{background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.2);border-radius:6px;padding:14px;margin-bottom:14px;}
+.form-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--biolume);text-transform:uppercase;margin-bottom:10px;}
+.form-grid1{display:grid;grid-template-columns:2fr 1fr 0.7fr 0.7fr;gap:8px;margin-bottom:8px;}
+.form-grid2{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:flex-end;}
+.form-grid3{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-bottom:8px;}
+.field-lbl{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:3px;}
+.finp{width:100%;background:rgba(0,0,0,0.4);border:1px solid rgba(0,229,255,0.25);color:var(--text);font-size:12px;padding:6px 8px;border-radius:4px;outline:none;box-sizing:border-box;}
+.fsel2{width:100%;background:#051828;border:1px solid rgba(0,229,255,0.25);color:var(--text);font-family:'DM Mono',monospace;font-size:11px;padding:6px 8px;border-radius:4px;outline:none;box-sizing:border-box;}
+.save-btn{background:var(--algae);color:var(--bg);border:none;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:7px 12px;border-radius:3px;font-weight:700;white-space:nowrap;align-self:flex-end;}
+.save-btn:hover{background:#4dffaa;}
+.cancel-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'DM Mono',monospace;font-size:9px;padding:6px 10px;border-radius:3px;}
+
+/* CATEGORY */
+.cat-block{margin-bottom:16px;}
+.cat-header{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:6px;}
+.cat-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--text2);}
+.cat-total{margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* ROW */
+.comp-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;background:var(--surface);border:1px solid transparent;transition:border-color 0.15s;margin-bottom:3px;}
+.comp-row:hover{border-color:var(--border);}
+.row-name{font-weight:500;color:var(--text);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row-meta{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row-retailer{color:var(--text2);}
+.row-price{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);flex:0 0 80px;text-align:right;white-space:nowrap;}
+.row-actions{display:flex;gap:4px;flex-shrink:0;}
+.row-btn{background:none;border:1px solid rgba(0,229,255,0.18);color:var(--text2);font-family:'DM Mono',monospace;font-size:9px;padding:4px 8px;border-radius:3px;}
+.row-btn:hover{border-color:var(--biolume);color:var(--biolume);}
+
+/* BADGE */
+.badge{display:inline-block;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid;white-space:nowrap;flex-shrink:0;}
+.b-planned{color:var(--planned);border-color:var(--planned);background:rgba(61,110,128,0.15);}
+.b-ordered{color:var(--ordered);border-color:var(--ordered);background:rgba(196,164,107,0.15);}
+.b-received{color:var(--received);border-color:var(--received);background:rgba(57,217,138,0.15);}
+.b-installed{color:var(--installed);border-color:var(--installed);background:rgba(0,229,255,0.15);}
+
+/* EDIT FORM ROW */
+.edit-box{background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px;padding:12px;margin-bottom:3px;}
+.edit-actions{display:flex;gap:8px;margin-top:8px;}
+
+/* CHECKLIST */
+.cl-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.cl-done{font-family:'DM Mono',monospace;font-size:11px;color:var(--algae);}
+.phase-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--biolume);text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.cl-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,229,255,0.04);cursor:pointer;transition:opacity 0.2s;}
+.cl-item.done{opacity:0.4;}
+.cl-check{width:14px;height:14px;border-radius:3px;border:1px solid var(--muted);background:none;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-size:9px;font-weight:700;color:var(--algae);}
+.cl-check.checked{border-color:var(--algae);background:rgba(57,217,138,0.2);}
+.cl-text{font-size:13px;color:var(--text2);}
+.cl-item.done .cl-text{text-decoration:line-through;}
+
+/* NOTES */
+.notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.note-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.note-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--biolume);text-transform:uppercase;margin-bottom:8px;}
+.note-ta{width:100%;background:rgba(0,0,0,0.3);border:1px solid rgba(0,229,255,0.08);color:var(--text);font-family:'DM Mono',monospace;font-size:11px;line-height:1.7;padding:8px;border-radius:4px;resize:vertical;min-height:100px;outline:none;box-sizing:border-box;}
+.note-save{margin-top:8px;background:var(--biolume);color:var(--bg);border:none;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:5px 10px;border-radius:3px;font-weight:700;transition:background 0.2s;}
+.note-save:hover{background:#33eeff;}
+.note-save.saved{background:var(--algae);}
+
+/* PANEL */
+.panel{display:none;}
+.panel.active{display:block;}
+
+@media(max-width:600px){
+  .form-grid1{grid-template-columns:1fr 1fr;}
+  .form-grid2{grid-template-columns:1fr 1fr;}
+  .notes-grid{grid-template-columns:1fr;}
+  .header-stats{gap:12px;}
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="header-top">
+    <div>
+      <div class="tank-title">CADE <span>2200</span></div>
+      <div class="tank-sub">Peninsula S3/P · 350 Gal · Mixed Reef Build</div>
+    </div>
+    <div class="header-stats" id="hstats"></div>
+  </div>
+  <div>
+    <div class="progress-lbl"><span>Budget Committed</span><span id="pct-lbl">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="pfill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div id="tabs">
+  <button class="tab active" data-tab="components">Components</button>
+  <button class="tab" data-tab="checklist">Checklist</button>
+  <button class="tab" data-tab="notes">Notes</button>
+</div>
+
+<div id="body">
+  <div id="panel-components" class="panel active"></div>
+  <div id="panel-checklist" class="panel"></div>
+  <div id="panel-notes" class="panel"></div>
+</div>
+
+<script>
+const CATS=["Tank & Stand","Filtration","Circulation","Lighting","Heating & Cooling","Dosing & Chemistry","Controller & Monitoring","Plumbing","Rock & Sand","Other"];
+const STATUSES=["planned","ordered","received","installed"];
+const ICONS={"Tank & Stand":"⬛","Filtration":"🌀","Circulation":"💧","Lighting":"☀️","Heating & Cooling":"🌡️","Dosing & Chemistry":"🧪","Controller & Monitoring":"🖥️","Plumbing":"🔧","Rock & Sand":"🪨","Other":"📦"};
+
+const DEFAULT_COMPS=[
+  {id:1,name:"Cade 2200 Peninsula S3/P (Tank + Stand + Sump)",category:"Tank & Stand",cost:15305,status:"ordered",retailer:"AlgaeBarn",notes:"350 gal total. 19mm Opti-Clear glass."},
+  {id:2,name:"Reef Octopus Regal 250EXT Protein Skimmer",category:"Filtration",cost:742.49,status:"ordered",retailer:"CoralVue Outlet",notes:"External recirculating. Rated 600 gal. Apex 0-10v compatible."},
+  {id:3,name:"Red Sea ReefMat 1200 Fleece Roller Filter",category:"Filtration",cost:404.10,status:"planned",retailer:"FishandCoralStore.com",notes:"Sized for Cade 2200 sump."},
+  {id:43,name:"ReefMat 1200 Replacement Roll",category:"Filtration",cost:32,status:"planned",retailer:"FishandCoralStore.com",notes:"Spare fleece roll."},
+  {id:4,name:"Media Reactor (Carbon)",category:"Filtration",cost:150,status:"planned",retailer:"",notes:"BRS or Two Little Fishies."},
+  {id:5,name:"Media Reactor (GFO)",category:"Filtration",cost:150,status:"planned",retailer:"",notes:""},
+  {id:6,name:"Kessil H160 Tuna Grow Refugium Light",category:"Filtration",cost:0,status:"received",retailer:"",notes:"Existing. For chaeto refugium in sump."},
+  {id:35,name:"Sicce Syncra SDC 3.0 WiFi UV Sterilizer Pump",category:"Filtration",cost:254.99,status:"ordered",retailer:"Top Shelf Aquatics",notes:"200-800 GPH. Dedicated UV sterilizer feed pump."},
+  {id:37,name:"Sicce Syncra ADV 5.5 Skimmer Feed Pump",category:"Filtration",cost:230,status:"planned",retailer:"",notes:"1450 GPH. Feed pump for Regal 250EXT."},
+  {id:38,name:"Pentair 80W Smart HO UV Sterilizer",category:"Filtration",cost:1059.79,status:"planned",retailer:"",notes:"Rated 600 gal. Fed by Sicce SDC 3.0."},
+  {id:7,name:"Sicce Syncra SDC 9.0 WiFi Return Pump",category:"Circulation",cost:467.49,status:"ordered",retailer:"Top Shelf Aquatics",notes:"1000-2500 GPH. DC variable."},
+  {id:8,name:"EcoTech MP60 #1",category:"Circulation",cost:868.30,status:"ordered",retailer:"Bulk Reef Supply",notes:"New. Part of 4-pack. $3473.18 total."},
+  {id:9,name:"EcoTech MP60 #2",category:"Circulation",cost:868.30,status:"ordered",retailer:"Bulk Reef Supply",notes:"New."},
+  {id:10,name:"EcoTech MP60 #3",category:"Circulation",cost:868.30,status:"ordered",retailer:"Bulk Reef Supply",notes:"New."},
+  {id:11,name:"EcoTech MP60 #4",category:"Circulation",cost:868.28,status:"ordered",retailer:"Bulk Reef Supply",notes:"New."},
+  {id:12,name:"Radion XR30 G6 Blue #1",category:"Lighting",cost:899.99,status:"planned",retailer:"FishandCoralStore.com",notes:"13ft cord. Zone 1. Mobius app."},
+  {id:13,name:"Radion XR30 G6 Blue #2",category:"Lighting",cost:899.99,status:"planned",retailer:"FishandCoralStore.com",notes:"Zone 2."},
+  {id:14,name:"Radion XR30 G6 Blue #3",category:"Lighting",cost:899.99,status:"planned",retailer:"FishandCoralStore.com",notes:"Zone 3."},
+  {id:42,name:"Radion XR30 G6 Blue #4",category:"Lighting",cost:899.99,status:"planned",retailer:"FishandCoralStore.com",notes:"Zone 4."},
+  {id:39,name:"EcoTech XR15 G6 Blue #1",category:"Lighting",cost:0,status:"received",retailer:"",notes:"Existing. Supplemental end fill."},
+  {id:40,name:"EcoTech XR15 G6 Blue #2",category:"Lighting",cost:0,status:"received",retailer:"",notes:"Existing. Supplemental end fill."},
+  {id:15,name:'EcoTech Multi-Light RMS Kit 80"',category:"Lighting",cost:170.99,status:"planned",retailer:"FishandCoralStore.com",notes:"RMS arms. Mounts to Cade euro brace cutouts."},
+  {id:47,name:'EcoTech Multi-Light RMS Track 80.5"',category:"Lighting",cost:143.99,status:"planned",retailer:"FishandCoralStore.com",notes:"Horizontal track spanning RMS arms."},
+  {id:45,name:"EcoTech RMS Slides for XR30 x4",category:"Lighting",cost:125.96,status:"planned",retailer:"FishandCoralStore.com",notes:"4 slides at $31.49 each."},
+  {id:16,name:"IM Helio 700W PTC Heater #1 (Display Primary)",category:"Heating & Cooling",cost:383,status:"planned",retailer:"",notes:"Set to 78.0F primary. Apex controlled."},
+  {id:17,name:"IM Helio 700W PTC Heater #2 (Display Backup)",category:"Heating & Cooling",cost:383,status:"planned",retailer:"",notes:"Set to 77.8F backup."},
+  {id:41,name:"IM Helio 700W PTC Heater #3 (Salt Mix Tank)",category:"Heating & Cooling",cost:383,status:"planned",retailer:"",notes:"Keeps saltwater at tank temp."},
+  {id:18,name:"Neptune DOS QuietDrive Dosing Pump #1",category:"Dosing & Chemistry",cost:337.49,status:"planned",retailer:"FishandCoralStore.com",notes:"2-part dosing (Alk). Native Apex integration."},
+  {id:46,name:"Neptune DOS QuietDrive Dosing Pump #2",category:"Dosing & Chemistry",cost:337.49,status:"planned",retailer:"FishandCoralStore.com",notes:"2-part dosing (Ca). Native Apex integration."},
+  {id:19,name:"Neptune ATK V2 ATO System",category:"Dosing & Chemistry",cost:242.99,status:"planned",retailer:"FishandCoralStore.com",notes:"Native Apex A3 Pro integration."},
+  {id:20,name:"Kalkwasser Reactor (optional)",category:"Dosing & Chemistry",cost:180,status:"planned",retailer:"",notes:"Alternative to 2-part for calcium management."},
+  {id:21,name:"Neptune Apex A3 Pro Controller",category:"Controller & Monitoring",cost:593.99,status:"received",retailer:"Top Shelf Aquatics",notes:"Delivered Jul 7. Order #140701."},
+  {id:22,name:"Apex pH/ORP/Temp Probes",category:"Controller & Monitoring",cost:200,status:"planned",retailer:"",notes:"Lab-grade pH probe + conductivity."},
+  {id:44,name:"Neptune EB832 Energy Bar",category:"Controller & Monitoring",cost:325,status:"planned",retailer:"Bulk Reef Supply",notes:"Additional power bar. Pairs with Apex A3 Pro."},
+  {id:23,name:"Flow/Level Sensors (FMM)",category:"Controller & Monitoring",cost:150,status:"planned",retailer:"",notes:"Float switches for ATO + sump overflow."},
+  {id:24,name:"Plumbing Fittings & Pipe",category:"Plumbing",cost:150,status:"planned",retailer:"",notes:"Cade S3/P includes pre-fab quick-fit plumbing."},
+  {id:25,name:"Check Valves / Unions",category:"Plumbing",cost:80,status:"planned",retailer:"",notes:""},
+  {id:36,name:"SV-1 Solenoid Valve",category:"Plumbing",cost:44.99,status:"planned",retailer:"FishandCoralStore.com",notes:"Between water line and RODI unit."},
+  {id:26,name:"Dry Rock (100-150 lbs)",category:"Rock & Sand",cost:400,status:"planned",retailer:"",notes:"CaribSea LifeRock or BRS pukani."},
+  {id:28,name:"Aragonite Sand (150-200 lbs)",category:"Rock & Sand",cost:200,status:"planned",retailer:"",notes:"CaribSea Special Grade or Fiji Pink."},
+  {id:29,name:"Salt Mix (initial fill)",category:"Other",cost:300,status:"planned",retailer:"",notes:"~90 lbs for 350 gal fill."},
+  {id:30,name:"RODI Unit / DI Resin",category:"Other",cost:0,status:"planned",retailer:"",notes:"Transfer from existing setup."},
+  {id:31,name:"RODI Water Storage Tank (200 gal)",category:"Other",cost:693.73,status:"received",retailer:"TankandBarrel.com",notes:"Vertical poly tank."},
+  {id:32,name:"Saltwater Storage Tank (200 gal)",category:"Other",cost:693.73,status:"received",retailer:"TankandBarrel.com",notes:"Vertical poly tank. Pre-mix saltwater reserve."},
+  {id:33,name:"Sicce Syncra ADV 10.0 Mixing Pump",category:"Other",cost:331.49,status:"ordered",retailer:"Top Shelf Aquatics",notes:"Circulation pump for 200 gal saltwater mixing tank."},
+  {id:34,name:"EcoTech M2 Transfer Pump",category:"Other",cost:0,status:"received",retailer:"",notes:"Existing. RODI to saltwater mixing tank transfer."},
+];
+
+const DEFAULT_CL=[
+  {id:1,text:"Verify floor load capacity (350 gal + rock = ~3,500+ lbs)",phase:"Pre-Build",done:false},
+  {id:2,text:'Measure room & confirm tank footprint fits (86.6" L x 31.5" W)',phase:"Pre-Build",done:false},
+  {id:3,text:"Plan peninsula viewing orientation and room entry point",phase:"Pre-Build",done:false},
+  {id:4,text:"Cade 2200 ordered — confirm lead time with AlgaeBarn",phase:"Pre-Build",done:false},
+  {id:5,text:"Set up quarantine tank for livestock from MarineX 110",phase:"Pre-Build",done:false},
+  {id:6,text:"Order remaining planned equipment",phase:"Equipment",done:false},
+  {id:7,text:"Order dry rock, sand, salt",phase:"Equipment",done:false},
+  {id:8,text:"Confirm Apex A3 Pro module compatibility for new build",phase:"Equipment",done:false},
+  {id:9,text:"Receive and inspect Cade 2200 on delivery",phase:"Installation",done:false},
+  {id:10,text:"Position and level tank (have 6-8 people for this move)",phase:"Installation",done:false},
+  {id:11,text:"Connect sump plumbing (Cade pre-fab quick-fit)",phase:"Installation",done:false},
+  {id:12,text:"Install skimmer, roller mat, return pump in sump",phase:"Installation",done:false},
+  {id:13,text:"Mount RMS track and hang Radion XR30s",phase:"Installation",done:false},
+  {id:14,text:"Install MP60 powerheads",phase:"Installation",done:false},
+  {id:15,text:"Wire Apex A3 Pro, configure EB832, probes and modules",phase:"Installation",done:false},
+  {id:16,text:"Aquascape dry rock — peninsula 4-sided island layout",phase:"Cycle",done:false},
+  {id:17,text:"Add sand, fill with RODI + salt to 1.025-1.026",phase:"Cycle",done:false},
+  {id:18,text:"Add Fritz TurboStart + ammonia source to begin cycle",phase:"Cycle",done:false},
+  {id:19,text:"Monitor ammonia to nitrite to nitrate cycle completion (2-6 wks)",phase:"Cycle",done:false},
+  {id:20,text:"Tune skimmer, dial in flow patterns",phase:"Cycle",done:false},
+  {id:21,text:"Baseline ICP test before adding livestock",phase:"Cycle",done:false},
+  {id:22,text:"Transfer hardy livestock from QT to new tank",phase:"Stocking",done:false},
+  {id:23,text:"Transfer corals (softie + LPS first, SPS last)",phase:"Stocking",done:false},
+  {id:24,text:"Begin dosing regimen once coral demand warrants it",phase:"Stocking",done:false},
+  {id:25,text:"Run ATI ICP-OES Pro baseline panel at 30 days",phase:"Stocking",done:false},
+];
+
+// STATE
+let comps = JSON.parse(localStorage.getItem('rt-comps') || 'null') || DEFAULT_COMPS.map(c=>({...c}));
+let checklist = JSON.parse(localStorage.getItem('rt-cl') || 'null') || DEFAULT_CL.map(c=>({...c}));
+let nextId = parseInt(localStorage.getItem('rt-nextid') || '100');
+let editingId = null;
+let showAdd = false;
+let filterCat = 'All';
+let filterStatus = 'All';
+let activeTab = 'components';
+
+function save() {
+  localStorage.setItem('rt-comps', JSON.stringify(comps));
+  localStorage.setItem('rt-cl', JSON.stringify(checklist));
+  localStorage.setItem('rt-nextid', String(nextId));
+}
+
+function fmt(n) {
+  if (!n || n === 0) return '—';
+  return '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function getStats() {
+  const total = comps.reduce((s,c)=>s+(c.cost||0), 0);
+  const committed = comps.filter(c=>['ordered','received','installed'].includes(c.status)).reduce((s,c)=>s+(c.cost||0), 0);
+  return {
+    total, committed,
+    count: comps.length,
+    planned: comps.filter(c=>c.status==='planned').length,
+    ordered: comps.filter(c=>c.status==='ordered').length,
+    received: comps.filter(c=>c.status==='received').length,
+    installed: comps.filter(c=>c.status==='installed').length,
+  };
+}
+
+// TABS
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    activeTab = t.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-'+activeTab).classList.add('active');
+    render();
+  });
+});
+
+function renderHeader() {
+  const s = getStats();
+  const pct = s.total > 0 ? Math.round(s.committed/s.total*100) : 0;
+  document.getElementById('hstats').innerHTML = [
+    {val:'$'+Math.round(s.total/1000)+'k', lbl:'Budget'},
+    {val:'$'+Math.round(s.committed/1000)+'k', lbl:'Committed'},
+    {val:s.ordered+s.received, lbl:'On Order/Received'},
+    {val:s.installed, lbl:'Installed'},
+  ].map(x=>`<div><div class="stat-val">${x.val}</div><div class="stat-lbl">${x.lbl}</div></div>`).join('');
+  document.getElementById('pct-lbl').textContent = pct+'%';
+  document.getElementById('pfill').style.width = pct+'%';
+}
+
+function makeBadge(status) {
+  return `<span class="badge b-${status}">${status}</span>`;
+}
+
+function makeSelOpts(arr, val) {
+  return arr.map(o=>`<option value="${o}"${o===val?' selected':''}>${o}</option>`).join('');
+}
+
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderComponents() {
+  const s = getStats();
+  const filtered = comps.filter(c => {
+    if (filterCat !== 'All' && c.category !== filterCat) return false;
+    if (filterStatus !== 'All' && c.status !== filterStatus) return false;
+    return true;
+  });
+  const grouped = {};
+  filtered.forEach(c => { if (!grouped[c.category]) grouped[c.category]=[]; grouped[c.category].push(c); });
+
+  let html = `
+  <div class="summary-grid">
+    ${[{lbl:'Items',val:s.count,c:'var(--biolume)'},{lbl:'Planned',val:s.planned,c:'var(--muted)'},{lbl:'Ordered',val:s.ordered,c:'var(--sand)'},{lbl:'Received',val:s.received,c:'var(--algae)'},{lbl:'Installed',val:s.installed,c:'var(--biolume)'},{lbl:'Budget',val:'$'+Math.round(s.total/1000)+'k',c:'var(--biolume)'}].map(x=>`
+    <div class="sc"><div class="sc-lbl">${x.lbl}</div><div class="sc-val" style="color:${x.c}">${x.val}</div></div>`).join('')}
+  </div>
+  <div class="filters">
+    <span class="filters-lbl">Filter:</span>
+    <select class="fsel" id="fcat"><option>All</option>${CATS.map(c=>`<option${filterCat===c?' selected':''}>${c}</option>`).join('')}</select>
+    <select class="fsel" id="fst"><option>All</option>${STATUSES.map(s=>`<option${filterStatus===s?' selected':''}>${s}</option>`).join('')}</select>
+    <button class="add-btn" id="toggle-add">${showAdd?'— Cancel':'+ Add Item'}</button>
+  </div>`;
+
+  if (showAdd) {
+    html += `<div class="form-box">
+      <div class="form-title">New Component</div>
+      <div class="form-grid1">
+        <div><div class="field-lbl">Name</div><input class="finp" id="add-name" placeholder="Component name"></div>
+        <div><div class="field-lbl">Category</div><select class="fsel2" id="add-cat">${makeSelOpts(CATS,'Filtration')}</select></div>
+        <div><div class="field-lbl">Cost ($)</div><input class="finp" id="add-cost" type="number" placeholder="0"></div>
+        <div><div class="field-lbl">Status</div><select class="fsel2" id="add-status">${makeSelOpts(STATUSES,'planned')}</select></div>
+      </div>
+      <div class="form-grid2">
+        <div><div class="field-lbl">Retailer</div><input class="finp" id="add-retailer" placeholder="Retailer"></div>
+        <div><div class="field-lbl">Notes</div><input class="finp" id="add-notes" placeholder="Notes"></div>
+        <button class="save-btn" id="do-add">Add</button>
+      </div>
+    </div>`;
+  }
+
+  Object.keys(grouped).forEach(cat => {
+    const items = grouped[cat];
+    const catTotal = items.reduce((s,c)=>s+(c.cost||0),0);
+    html += `<div class="cat-block">
+      <div class="cat-header">
+        <span style="font-size:13px">${ICONS[cat]||'●'}</span>
+        <span class="cat-title">${cat}</span>
+        <span class="cat-total">${fmt(catTotal)}</span>
+      </div>`;
+
+    items.forEach(c => {
+      if (editingId === c.id) {
+        html += `<div class="edit-box" id="edit-${c.id}">
+          <div class="form-grid1">
+            <div><div class="field-lbl">Name</div><input class="finp" id="en-${c.id}" value="${esc(c.name)}"></div>
+            <div><div class="field-lbl">Category</div><select class="fsel2" id="ec-${c.id}">${makeSelOpts(CATS,c.category)}</select></div>
+            <div><div class="field-lbl">Cost ($)</div><input class="finp" id="ep-${c.id}" type="number" value="${c.cost}"></div>
+            <div><div class="field-lbl">Status</div><select class="fsel2" id="es-${c.id}">${makeSelOpts(STATUSES,c.status)}</select></div>
+          </div>
+          <div class="form-grid3">
+            <div><div class="field-lbl">Retailer</div><input class="finp" id="er-${c.id}" value="${esc(c.retailer||'')}" placeholder="Retailer"></div>
+            <div><div class="field-lbl">Notes</div><input class="finp" id="eno-${c.id}" value="${esc(c.notes||'')}" placeholder="Notes"></div>
+          </div>
+          <div class="edit-actions">
+            <button class="save-btn" data-save="${c.id}">Save</button>
+            <button class="cancel-btn" data-cancel="${c.id}">Cancel</button>
+          </div>
+        </div>`;
+      } else {
+        const meta = [
+          c.retailer ? `<span class="row-retailer">${esc(c.retailer)}</span>` : '',
+          c.notes ? `${c.retailer ? ' · ' : ''}${esc(c.notes)}` : ''
+        ].join('');
+        html += `<div class="comp-row">
+          ${makeBadge(c.status)}
+          <div style="flex:1;min-width:0">
+            <div class="row-name">${esc(c.name)}</div>
+            ${meta ? `<div class="row-meta">${meta}</div>` : ''}
+          </div>
+          <div class="row-price">${fmt(c.cost)}</div>
+          <div class="row-actions">
+            <button class="row-btn" data-cycle="${c.id}" title="Advance status">▶</button>
+            <button class="row-btn" data-edit="${c.id}">Edit</button>
+            <button class="row-btn" data-del="${c.id}">✕</button>
+          </div>
+        </div>`;
+      }
+    });
+    html += '</div>';
+  });
+
+  const panel = document.getElementById('panel-components');
+  panel.innerHTML = html;
+
+  // Bind filter events
+  panel.querySelector('#fcat').addEventListener('change', e => { filterCat = e.target.value; render(); });
+  panel.querySelector('#fst').addEventListener('change', e => { filterStatus = e.target.value; render(); });
+  panel.querySelector('#toggle-add').addEventListener('click', () => { showAdd = !showAdd; render(); });
+
+  if (showAdd) {
+    panel.querySelector('#do-add').addEventListener('click', () => {
+      const name = panel.querySelector('#add-name').value.trim();
+      if (!name) return;
+      comps.push({
+        id: nextId++, name,
+        category: panel.querySelector('#add-cat').value,
+        cost: parseFloat(panel.querySelector('#add-cost').value)||0,
+        status: panel.querySelector('#add-status').value,
+        retailer: panel.querySelector('#add-retailer').value.trim(),
+        notes: panel.querySelector('#add-notes').value.trim(),
+      });
+      showAdd = false;
+      save(); render();
+    });
+  }
+
+  // Cycle, edit, delete, save, cancel
+  panel.addEventListener('click', e => {
+    const cycle = e.target.closest('[data-cycle]');
+    const edit = e.target.closest('[data-edit]');
+    const del = e.target.closest('[data-del]');
+    const saveBtn = e.target.closest('[data-save]');
+    const cancelBtn = e.target.closest('[data-cancel]');
+
+    if (cycle) {
+      const id = parseInt(cycle.dataset.cycle);
+      const c = comps.find(x=>x.id===id);
+      if (c) { const idx=STATUSES.indexOf(c.status); c.status=STATUSES[(idx+1)%STATUSES.length]; }
+      save(); render();
+    }
+    if (edit) { editingId = parseInt(edit.dataset.edit); render(); }
+    if (del) {
+      const id = parseInt(del.dataset.del);
+      if (confirm('Remove this component?')) {
+        comps = comps.filter(x=>x.id!==id);
+        save(); render();
+      }
+    }
+    if (saveBtn) {
+      const id = parseInt(saveBtn.dataset.save);
+      const c = comps.find(x=>x.id===id);
+      if (c) {
+        c.name = panel.querySelector(`#en-${id}`).value.trim() || c.name;
+        c.cost = parseFloat(panel.querySelector(`#ep-${id}`).value)||0;
+        c.status = panel.querySelector(`#es-${id}`).value;
+        c.category = panel.querySelector(`#ec-${id}`).value;
+        c.retailer = panel.querySelector(`#er-${id}`).value.trim();
+        c.notes = panel.querySelector(`#eno-${id}`).value.trim();
+      }
+      editingId = null;
+      save(); render();
+    }
+    if (cancelBtn) { editingId = null; render(); }
+  });
+}
+
+function renderChecklist() {
+  const done = checklist.filter(c=>c.done).length;
+  const pct = checklist.length > 0 ? Math.round(done/checklist.length*100) : 0;
+  const phases = {};
+  checklist.forEach(c => { if(!phases[c.phase]) phases[c.phase]=[]; phases[c.phase].push(c); });
+
+  let html = `<div style="max-width:680px">
+    <div class="cl-header">
+      <div style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase">Build Milestones</div>
+      <div class="cl-done">${done} / ${checklist.length} complete</div>
+    </div>
+    <div class="progress-bar" style="margin-bottom:16px"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#2ab870,var(--algae))"></div></div>`;
+
+  Object.keys(phases).forEach(phase => {
+    html += `<div style="margin-bottom:16px"><div class="phase-lbl">— ${phase} —</div>`;
+    phases[phase].forEach(item => {
+      html += `<div class="cl-item${item.done?' done':''}" data-clid="${item.id}">
+        <div class="cl-check${item.done?' checked':''}">${item.done?'✓':''}</div>
+        <span class="cl-text">${item.text}</span>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+
+  const panel = document.getElementById('panel-checklist');
+  panel.innerHTML = html;
+  panel.addEventListener('click', e => {
+    const row = e.target.closest('[data-clid]');
+    if (row) {
+      const id = parseInt(row.dataset.clid);
+      const c = checklist.find(x=>x.id===id);
+      if (c) c.done = !c.done;
+      save(); renderChecklist();
+    }
+  });
+}
+
+function renderNotes() {
+  const fields = [
+    {key:'aquascape',label:'Aquascape Plan',ph:'Peninsula island layout, rock placement, negative space...'},
+    {key:'lighting',label:'Lighting Placement',ph:'RMS track position, height above water, zone assignments...'},
+    {key:'flow',label:'Circulation / Flow',ph:'MP60 positions, flow directions, dead spot mitigation...'},
+    {key:'sump',label:'Sump Layout',ph:'Chamber assignments — skimmer, refugium, return pump, ReefMat...'},
+    {key:'coral',label:'Coral Zones',ph:'SPS peaks, LPS mid-zone, softie shaded areas...'},
+    {key:'general',label:'General Notes',ph:'Floor reinforcement, transfer plan, timeline notes...'},
+  ];
+
+  const panel = document.getElementById('panel-notes');
+  panel.innerHTML = `<div class="notes-grid">${fields.map(f=>`
+    <div class="note-card">
+      <div class="note-lbl">${f.label}</div>
+      <textarea class="note-ta" id="note-${f.key}" placeholder="${f.ph}">${esc(localStorage.getItem('rt-note-'+f.key)||'')}</textarea>
+      <button class="note-save" id="nsave-${f.key}">Save</button>
+    </div>`).join('')}</div>`;
+
+  fields.forEach(f => {
+    panel.querySelector(`#nsave-${f.key}`).addEventListener('click', function() {
+      localStorage.setItem('rt-note-'+f.key, panel.querySelector(`#note-${f.key}`).value);
+      this.textContent = 'Saved';
+      this.classList.add('saved');
+      setTimeout(()=>{ this.textContent='Save'; this.classList.remove('saved'); }, 1500);
+    });
+  });
+}
+
+function render() {
+  renderHeader();
+  if (activeTab === 'components') renderComponents();
+  else if (activeTab === 'checklist') renderChecklist();
+  else renderNotes();
+}
+
+render();
+
+// PWA Service Worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

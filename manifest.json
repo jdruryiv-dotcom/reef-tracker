@@ -1,0 +1,21 @@
+{
+  "name": "Cade 2200 Reef Tracker",
+  "short_name": "Reef Tracker",
+  "description": "Cade 2200 Peninsula Reef Build Tracker",
+  "start_url": "/reef-tracker/",
+  "display": "standalone",
+  "background_color": "#020f1a",
+  "theme_color": "#020f1a",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
